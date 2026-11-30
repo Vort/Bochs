@@ -553,6 +553,10 @@ private:
   BX_GEFORCE_SMF void   init_method_handlers();
   BX_GEFORCE_SMF void   set_method_handler(Bit32u cls, Bit32u method, gf_method_handler handler);
   BX_GEFORCE_SMF void   set_method_handler(Bit32u cls, Bit32u method_start, Bit32u method_end, gf_method_handler handler);
+  BX_GEFORCE_SMF void   set_gdi_method_handler(Bit32u cl004a, Bit32u cl004b,
+    Bit32u method_start, Bit32u method_end, gf_method_handler handler);
+  BX_GEFORCE_SMF void   set_gdi_method_handler(Bit32u cl004a, Bit32u cl004b,
+    Bit32u method, gf_method_handler handler);
   BX_GEFORCE_SMF void   set_d3d_method_handler(Bit32u cl0096, Bit32u cl0097,
     Bit32u cl0497, Bit32u cl4097, Bit32u method_start, Bit32u method_end, gf_method_handler handler);
   BX_GEFORCE_SMF void   set_d3d_method_handler(Bit32u cl0096, Bit32u cl0097,
@@ -635,7 +639,6 @@ private:
   BX_GEFORCE_SMF void execute_m2mf(gf_channel* ch, Bit32u subc, Bit32u method, Bit32u param);
   BX_GEFORCE_SMF void execute_rop(gf_channel* ch, Bit32u method, Bit32u param);
   BX_GEFORCE_SMF void execute_patt(gf_channel* ch, Bit32u method, Bit32u param);
-  BX_GEFORCE_SMF void execute_gdi(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
   BX_GEFORCE_SMF void execute_swzsurf(gf_channel* ch, Bit32u method, Bit32u param);
   BX_GEFORCE_SMF void execute_chroma(gf_channel* ch, Bit32u method, Bit32u param);
   BX_GEFORCE_SMF void execute_lin(gf_channel* ch, Bit32u method, Bit32u param);
@@ -648,6 +651,24 @@ private:
   BX_GEFORCE_SMF void execute_beta(gf_channel* ch, Bit32u method, Bit32u param);
   BX_GEFORCE_SMF void execute_tfc(gf_channel* ch, Bit32u method, Bit32u param);
   BX_GEFORCE_SMF void execute_sifm(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+
+  BX_GEFORCE_SMF void gdi_mh_operation(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+  BX_GEFORCE_SMF void gdi_mh_color_fmt(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+  BX_GEFORCE_SMF void gdi_mh_mono_fmt(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+  BX_GEFORCE_SMF void gdi_mh_rect_color(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+  BX_GEFORCE_SMF void gdi_mh_rect_xy(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+  BX_GEFORCE_SMF void gdi_mh_rect_wh(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+  BX_GEFORCE_SMF void gdi_mh_clip_yx0(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+  BX_GEFORCE_SMF void gdi_mh_clip_yx1(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+  BX_GEFORCE_SMF void gdi_mh_rect_yx0(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+  BX_GEFORCE_SMF void gdi_mh_rect_yx1(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+  BX_GEFORCE_SMF void gdi_mh_fg_color(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+  BX_GEFORCE_SMF void gdi_mh_image_swh(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+  BX_GEFORCE_SMF void gdi_mh_image_xy(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+  BX_GEFORCE_SMF void gdi_mh_blit0(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+  BX_GEFORCE_SMF void gdi_mh_bg_color(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+  BX_GEFORCE_SMF void gdi_mh_image_dwh(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+  BX_GEFORCE_SMF void gdi_mh_blit1(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
 
   BX_GEFORCE_SMF void d3d_mh_object(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
   BX_GEFORCE_SMF void d3d_mh_flip_read(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
@@ -791,9 +812,10 @@ private:
   BX_GEFORCE_SMF void d3d_mh_4097_7f2(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
   BX_GEFORCE_SMF void d3d_mh_4097_7f3(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
   BX_GEFORCE_SMF void d3d_mh_4097_7fd(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+
   BX_GEFORCE_SMF void empty_method_handler(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
 
-  BX_GEFORCE_SMF void execute_d3d(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
+  BX_GEFORCE_SMF void handle_method(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param);
 
   BX_GEFORCE_SMF Bit32u get_pixel(Bit32u obj, Bit32u ofs, Bit32u x, Bit32u cb);
   BX_GEFORCE_SMF void put_pixel(gf_channel* ch, Bit32u ofs, Bit32u x, Bit32u value);
@@ -912,6 +934,8 @@ private:
   Bit32u ramdac_general_control;
 
   gf_method_handler empty_method_handlers[GEFORCE_METHOD_COUNT];
+  gf_method_handler cl004a_method_handlers[GEFORCE_METHOD_COUNT];
+  gf_method_handler cl004b_method_handlers[GEFORCE_METHOD_COUNT];
   gf_method_handler cl0096_method_handlers[GEFORCE_METHOD_COUNT];
   gf_method_handler cl0097_method_handlers[GEFORCE_METHOD_COUNT];
   gf_method_handler cl0497_method_handlers[GEFORCE_METHOD_COUNT];

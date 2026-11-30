@@ -6337,112 +6337,6 @@ void bx_geforce_c::execute_patt(gf_channel* ch, Bit32u method, Bit32u param)
     ch->patt_data_color[method - 0x1c0] = param;
 }
 
-void bx_geforce_c::execute_gdi(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
-{
-  if (method == 0x0bf)
-    ch->gdi_operation = param;
-  else if (method == 0x0c0)
-    ch->gdi_color_fmt = param;
-  else if (method == 0x0c1)
-    ch->gdi_mono_fmt = param;
-  else if (method == 0x0ff)
-    ch->gdi_rect_color = param;
-  else if (method >= 0x100 && method < 0x140) {
-    if (method & 1) {
-      ch->gdi_rect_wh = param;
-      gdi_fillrect(ch, false);
-    } else
-      ch->gdi_rect_xy = param;
-  } else if (method == 0x17d)
-    ch->gdi_clip_yx0 = param;
-  else if (method == 0x17e)
-    ch->gdi_clip_yx1 = param;
-  else if (method == 0x17f)
-    ch->gdi_rect_color = param;
-  else if (method >= 0x180 && method < 0x1c0) {
-    if (method & 1) {
-      ch->gdi_rect_yx1 = param;
-      gdi_fillrect(ch, true);
-    } else
-      ch->gdi_rect_yx0 = param;
-  } else if ((method == 0x1fb && cls == 0x004a) ||
-             (method == 0x2fb && cls == 0x004b))
-    ch->gdi_clip_yx0 = param;
-  else if ((method == 0x1fc && cls == 0x004a) ||
-           (method == 0x2fc && cls == 0x004b))
-    ch->gdi_clip_yx1 = param;
-  else if ((method == 0x1fd && cls == 0x004a) ||
-           (method == 0x2fd && cls == 0x004b))
-    ch->gdi_fg_color = param;
-  else if ((method == 0x1fe && cls == 0x004a) ||
-           (method == 0x2fe && cls == 0x004b))
-    ch->gdi_image_swh = param;
-  else if ((method == 0x1ff && cls == 0x004a) ||
-           (method == 0x2ff && cls == 0x004b)) {
-    ch->gdi_image_xy = param;
-    Bit32u width = ch->gdi_image_swh & 0xFFFF;
-    Bit32u height = ch->gdi_image_swh >> 16;
-    Bit32u wordCount = ALIGN(width * height, 32) >> 5;
-    if (ch->gdi_words != nullptr)
-      delete[] ch->gdi_words;
-    ch->gdi_words_ptr = 0;
-    ch->gdi_words_left = wordCount;
-    ch->gdi_words = new Bit32u[wordCount];
-  } else if ((method >= 0x200 && method < 0x280 && cls == 0x004a) ||
-             (method >= 0x300 && method < 0x380 && cls == 0x004b)) {
-    ch->gdi_words[ch->gdi_words_ptr++] = param;
-    ch->gdi_words_left--;
-    if (!ch->gdi_words_left) {
-      gdi_blit(ch, 0);
-      delete[] ch->gdi_words;
-      ch->gdi_words = nullptr;
-    }
-  } else if ((method == 0x2f9 && cls == 0x004a) ||
-             (method == 0x4f9 && cls == 0x004b))
-    ch->gdi_clip_yx0 = param;
-  else if ((method == 0x2fa && cls == 0x004a) ||
-           (method == 0x4fa && cls == 0x004b))
-    ch->gdi_clip_yx1 = param;
-  else if ((method == 0x2fb && cls == 0x004a) ||
-           (method == 0x4fb && cls == 0x004b))
-    ch->gdi_bg_color = param;
-  else if ((method == 0x2fc && cls == 0x004a) ||
-           (method == 0x4fc && cls == 0x004b))
-    ch->gdi_fg_color = param;
-  else if ((method == 0x2fd && cls == 0x004a) ||
-           (method == 0x4fd && cls == 0x004b))
-    ch->gdi_image_swh = param;
-  else if ((method == 0x2fe && cls == 0x004a) ||
-           (method == 0x4fe && cls == 0x004b))
-    ch->gdi_image_dwh = param;
-  else if ((method == 0x2ff && cls == 0x004a) ||
-           (method == 0x4ff && cls == 0x004b)) {
-    ch->gdi_image_xy = param;
-    Bit32u width = ch->gdi_image_swh & 0xFFFF;
-    Bit32u height = ch->gdi_image_swh >> 16;
-    Bit32u wordCount = ALIGN(width * height, 32) >> 5;
-    if (ch->gdi_words != nullptr)
-      delete[] ch->gdi_words;
-    ch->gdi_words_ptr = 0;
-    ch->gdi_words_left = wordCount;
-    ch->gdi_words = new Bit32u[wordCount];
-  } else if ((method >= 0x300 && method < 0x380 && cls == 0x004a) ||
-             (method >= 0x500 && method < 0x580 && cls == 0x004b)) {
-    ch->gdi_words[ch->gdi_words_ptr++] = param;
-    ch->gdi_words_left--;
-    if (!ch->gdi_words_left) {
-      gdi_blit(ch, 1);
-      delete[] ch->gdi_words;
-      ch->gdi_words = nullptr;
-    }
-  } else if (method == 0x3fd)
-    ch->gdi_clip_yx0 = param;
-  else if (method == 0x3fe)
-    ch->gdi_clip_yx1 = param;
-  else if (method == 0x3ff)
-    ch->gdi_fg_color = param;
-}
-
 void bx_geforce_c::execute_swzsurf(gf_channel* ch, Bit32u method, Bit32u param)
 {
   if (method == 0x061)
@@ -6872,6 +6766,113 @@ void bx_geforce_c::execute_sifm(gf_channel* ch, Bit32u cls, Bit32u method, Bit32
   }
 }
 
+
+void bx_geforce_c::gdi_mh_operation(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
+{
+  ch->gdi_operation = param;
+}
+
+void bx_geforce_c::gdi_mh_color_fmt(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
+{
+  ch->gdi_color_fmt = param;
+}
+
+void bx_geforce_c::gdi_mh_mono_fmt(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
+{
+  ch->gdi_mono_fmt = param;
+}
+
+void bx_geforce_c::gdi_mh_rect_color(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
+{
+  ch->gdi_rect_color = param;
+}
+
+void bx_geforce_c::gdi_mh_rect_xy(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
+{
+  ch->gdi_rect_xy = param;
+}
+
+void bx_geforce_c::gdi_mh_rect_wh(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
+{
+  ch->gdi_rect_wh = param;
+  gdi_fillrect(ch, false);
+}
+
+void bx_geforce_c::gdi_mh_clip_yx0(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
+{
+  ch->gdi_clip_yx0 = param;
+}
+
+void bx_geforce_c::gdi_mh_clip_yx1(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
+{
+  ch->gdi_clip_yx1 = param;
+}
+
+void bx_geforce_c::gdi_mh_rect_yx0(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
+{
+  ch->gdi_rect_yx0 = param;
+}
+
+void bx_geforce_c::gdi_mh_rect_yx1(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
+{
+  ch->gdi_rect_yx1 = param;
+  gdi_fillrect(ch, true);
+}
+
+void bx_geforce_c::gdi_mh_fg_color(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
+{
+  ch->gdi_fg_color = param;
+}
+
+void bx_geforce_c::gdi_mh_image_swh(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
+{
+  ch->gdi_image_swh = param;
+}
+
+void bx_geforce_c::gdi_mh_image_xy(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
+{
+  ch->gdi_image_xy = param;
+  Bit32u width = ch->gdi_image_swh & 0xFFFF;
+  Bit32u height = ch->gdi_image_swh >> 16;
+  Bit32u wordCount = ALIGN(width * height, 32) >> 5;
+  if (ch->gdi_words != nullptr)
+    delete[] ch->gdi_words;
+  ch->gdi_words_ptr = 0;
+  ch->gdi_words_left = wordCount;
+  ch->gdi_words = new Bit32u[wordCount];
+}
+
+void bx_geforce_c::gdi_mh_blit0(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
+{
+  ch->gdi_words[ch->gdi_words_ptr++] = param;
+  ch->gdi_words_left--;
+  if (!ch->gdi_words_left) {
+    gdi_blit(ch, 0);
+    delete[] ch->gdi_words;
+    ch->gdi_words = nullptr;
+  }
+}
+
+void bx_geforce_c::gdi_mh_bg_color(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
+{
+  ch->gdi_bg_color = param;
+}
+
+void bx_geforce_c::gdi_mh_image_dwh(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
+{
+  ch->gdi_image_dwh = param;
+}
+
+void bx_geforce_c::gdi_mh_blit1(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
+{
+  ch->gdi_words[ch->gdi_words_ptr++] = param;
+  ch->gdi_words_left--;
+  if (!ch->gdi_words_left) {
+    gdi_blit(ch, 1);
+    delete[] ch->gdi_words;
+    ch->gdi_words = nullptr;
+  }
+}
 
 void bx_geforce_c::d3d_mh_object(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
 {
@@ -8452,6 +8453,24 @@ void bx_geforce_c::set_method_handler(Bit32u cls, Bit32u method_start, Bit32u me
     set_method_handler(cls, i, handler);
 }
 
+void bx_geforce_c::set_gdi_method_handler(Bit32u cl004a, Bit32u cl004b,
+  Bit32u method_start, Bit32u method_end, gf_method_handler handler)
+{
+  if (cl004a)
+    set_method_handler(0x004a, method_start, method_end, handler);
+  if (cl004b)
+    set_method_handler(0x004b, method_start, method_end, handler);
+}
+
+void bx_geforce_c::set_gdi_method_handler(Bit32u cl004a, Bit32u cl004b,
+  Bit32u method, gf_method_handler handler)
+{
+  if (cl004a)
+    set_method_handler(0x004a, method, handler);
+  if (cl004b)
+    set_method_handler(0x004b, method, handler);
+}
+
 void bx_geforce_c::set_d3d_method_handler(Bit32u cl0096, Bit32u cl0097,
   Bit32u cl0497, Bit32u cl4097, Bit32u method_start, Bit32u method_end, gf_method_handler handler)
 {
@@ -8482,6 +8501,8 @@ void bx_geforce_c::init_method_handlers()
 {
   for (int i = 0; i < GEFORCE_METHOD_COUNT; i++) {
     BX_GEFORCE_THIS empty_method_handlers[i] = &bx_geforce_c::empty_method_handler;
+    BX_GEFORCE_THIS cl004a_method_handlers[i] = &bx_geforce_c::empty_method_handler;
+    BX_GEFORCE_THIS cl004b_method_handlers[i] = &bx_geforce_c::empty_method_handler;
     BX_GEFORCE_THIS cl0096_method_handlers[i] = &bx_geforce_c::empty_method_handler;
     BX_GEFORCE_THIS cl0097_method_handlers[i] = &bx_geforce_c::empty_method_handler;
     BX_GEFORCE_THIS cl0497_method_handlers[i] = &bx_geforce_c::empty_method_handler;
@@ -8489,10 +8510,59 @@ void bx_geforce_c::init_method_handlers()
   }
   for (int i = 0; i < GEFORCE_CLASS_COUNT; i++)
     BX_GEFORCE_THIS class_method_handlers[i] = BX_GEFORCE_THIS empty_method_handlers;
+  BX_GEFORCE_THIS class_method_handlers[0x004a] = BX_GEFORCE_THIS cl004a_method_handlers;
+  BX_GEFORCE_THIS class_method_handlers[0x004b] = BX_GEFORCE_THIS cl004b_method_handlers;
   BX_GEFORCE_THIS class_method_handlers[0x0096] = BX_GEFORCE_THIS cl0096_method_handlers;
   BX_GEFORCE_THIS class_method_handlers[0x0097] = BX_GEFORCE_THIS cl0097_method_handlers;
   BX_GEFORCE_THIS class_method_handlers[0x0497] = BX_GEFORCE_THIS cl0497_method_handlers;
   BX_GEFORCE_THIS class_method_handlers[0x4097] = BX_GEFORCE_THIS cl4097_method_handlers;
+
+  set_gdi_method_handler(1, 1, 0x0bf, &bx_geforce_c::gdi_mh_operation);
+  set_gdi_method_handler(1, 1, 0x0c0, &bx_geforce_c::gdi_mh_color_fmt);
+  set_gdi_method_handler(1, 1, 0x0c1, &bx_geforce_c::gdi_mh_mono_fmt);
+  set_gdi_method_handler(1, 1, 0x0ff, &bx_geforce_c::gdi_mh_rect_color);
+  for (int i = 0; i < 0x20; i++) {
+    set_gdi_method_handler(1, 1, 0x100 + i * 2, &bx_geforce_c::gdi_mh_rect_xy);
+    set_gdi_method_handler(1, 1, 0x101 + i * 2, &bx_geforce_c::gdi_mh_rect_wh);
+  }
+  set_gdi_method_handler(1, 1, 0x17d, &bx_geforce_c::gdi_mh_clip_yx0);
+  set_gdi_method_handler(1, 1, 0x17e, &bx_geforce_c::gdi_mh_clip_yx1);
+  set_gdi_method_handler(1, 1, 0x17f, &bx_geforce_c::gdi_mh_rect_color);
+  for (int i = 0; i < 0x20; i++) {
+    set_gdi_method_handler(1, 1, 0x180 + i * 2, &bx_geforce_c::gdi_mh_rect_yx0);
+    set_gdi_method_handler(1, 1, 0x181 + i * 2, &bx_geforce_c::gdi_mh_rect_yx1);
+  }
+  set_gdi_method_handler(1, 0, 0x1fb, &bx_geforce_c::gdi_mh_clip_yx0);
+  set_gdi_method_handler(0, 1, 0x2fb, &bx_geforce_c::gdi_mh_clip_yx0);
+  set_gdi_method_handler(1, 0, 0x1fc, &bx_geforce_c::gdi_mh_clip_yx1);
+  set_gdi_method_handler(0, 1, 0x2fc, &bx_geforce_c::gdi_mh_clip_yx1);
+  set_gdi_method_handler(1, 0, 0x1fd, &bx_geforce_c::gdi_mh_fg_color);
+  set_gdi_method_handler(0, 1, 0x2fd, &bx_geforce_c::gdi_mh_fg_color);
+  set_gdi_method_handler(1, 0, 0x1fe, &bx_geforce_c::gdi_mh_image_swh);
+  set_gdi_method_handler(0, 1, 0x2fe, &bx_geforce_c::gdi_mh_image_swh);
+  set_gdi_method_handler(1, 0, 0x1ff, &bx_geforce_c::gdi_mh_image_xy);
+  set_gdi_method_handler(0, 1, 0x2ff, &bx_geforce_c::gdi_mh_image_xy);
+  set_gdi_method_handler(1, 0, 0x200, 0x27f, &bx_geforce_c::gdi_mh_blit0);
+  set_gdi_method_handler(0, 1, 0x300, 0x37f, &bx_geforce_c::gdi_mh_blit0);
+  set_gdi_method_handler(1, 0, 0x2f9, &bx_geforce_c::gdi_mh_clip_yx0);
+  set_gdi_method_handler(0, 1, 0x4f9, &bx_geforce_c::gdi_mh_clip_yx0);
+  set_gdi_method_handler(1, 0, 0x2fa, &bx_geforce_c::gdi_mh_clip_yx1);
+  set_gdi_method_handler(0, 1, 0x4fa, &bx_geforce_c::gdi_mh_clip_yx1);
+  set_gdi_method_handler(1, 0, 0x2fb, &bx_geforce_c::gdi_mh_bg_color);
+  set_gdi_method_handler(0, 1, 0x4fb, &bx_geforce_c::gdi_mh_bg_color);
+  set_gdi_method_handler(1, 0, 0x2fc, &bx_geforce_c::gdi_mh_fg_color);
+  set_gdi_method_handler(0, 1, 0x4fc, &bx_geforce_c::gdi_mh_fg_color);
+  set_gdi_method_handler(1, 0, 0x2fd, &bx_geforce_c::gdi_mh_image_swh);
+  set_gdi_method_handler(0, 1, 0x4fd, &bx_geforce_c::gdi_mh_image_swh);
+  set_gdi_method_handler(1, 0, 0x2fe, &bx_geforce_c::gdi_mh_image_dwh);
+  set_gdi_method_handler(0, 1, 0x4fe, &bx_geforce_c::gdi_mh_image_dwh);
+  set_gdi_method_handler(1, 0, 0x2ff, &bx_geforce_c::gdi_mh_image_xy);
+  set_gdi_method_handler(0, 1, 0x4ff, &bx_geforce_c::gdi_mh_image_xy);
+  set_gdi_method_handler(1, 0, 0x300, 0x37f, &bx_geforce_c::gdi_mh_blit1);
+  set_gdi_method_handler(0, 1, 0x500, 0x57f, &bx_geforce_c::gdi_mh_blit1);
+  set_gdi_method_handler(1, 1, 0x3fd, &bx_geforce_c::gdi_mh_clip_yx0);
+  set_gdi_method_handler(1, 1, 0x3fe, &bx_geforce_c::gdi_mh_clip_yx1);
+  set_gdi_method_handler(1, 1, 0x3ff, &bx_geforce_c::gdi_mh_fg_color);
 
   set_d3d_method_handler(1, 1, 1, 1, 0x000, &bx_geforce_c::d3d_mh_object);
   set_d3d_method_handler(1, 1, 1, 1, 0x048, &bx_geforce_c::d3d_mh_flip_read);
@@ -8724,7 +8794,7 @@ void bx_geforce_c::init_method_handlers()
   set_d3d_method_handler(0, 0, 0, 1, 0x7fd, &bx_geforce_c::d3d_mh_4097_7fd);
 }
 
-void bx_geforce_c::execute_d3d(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
+void bx_geforce_c::handle_method(gf_channel* ch, Bit32u cls, Bit32u method, Bit32u param)
 {
 #if BX_USE_GEFORCE_SMF
   BX_GEFORCE_THIS class_method_handlers[cls][method](ch, cls, method, param);
@@ -8861,7 +8931,7 @@ void bx_geforce_c::object_load(gf_channel* ch, Bit32u subc)
     else
       ch->sifm_swizzled = swizzled;
   } else if (cls8 == 0x96 || cls8 == 0x97) {
-    execute_d3d(ch, word0 & BX_GEFORCE_THIS class_mask, 0, 0);
+    handle_method(ch, word0 & BX_GEFORCE_THIS class_mask, 0, 0);
   }
 }
 
@@ -8935,7 +9005,7 @@ int bx_geforce_c::execute_command(Bit32u chid, Bit32u subc, Bit32u method, Bit32
           break;
         case 0x4a:
         case 0x4b:
-          execute_gdi(ch, cls, method, param);
+          handle_method(ch, cls, method, param);
           break;
         case 0x52:
         case 0x9e:
@@ -8983,7 +9053,7 @@ int bx_geforce_c::execute_command(Bit32u chid, Bit32u subc, Bit32u method, Bit32
           break;
         case 0x96:
         case 0x97:
-          execute_d3d(ch, cls, method, param);
+          handle_method(ch, cls, method, param);
           if (BX_GEFORCE_THIS fifo_wait_flip)
             result = 1;
           break;
